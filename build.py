@@ -37,6 +37,8 @@ AGE_LEVEL = {
     "11 and Younger": 1,
     "12-15": 2,
     "16+ (allow younger)": 3,
+    "1-8s": 0,
+    "16+ (allow 13+)": 3,
 }
 
 CHECK = "--check" in sys.argv
@@ -130,15 +132,16 @@ def entry_level(comp, level, ev, en):
 
 
 def comp_date(j):
-    """Datum soutěže = nejstarší odeslaný protokol."""
-    ds = set()
+    """Datum soutěže = den, kdy bylo odesláno nejvíc protokolů.
+    (Nejstarší protokol nestačí: zkušební zápisy den předem by posunuly datum.)"""
+    ds = Counter()
     for ev in j["Events"]:
         for en in ev.get("Entries", []):
             for sc in en.get("Scores") or []:
                 t = sc.get("ScoresheetSubmittedTime")
                 if t:
-                    ds.add(t[:10])
-    return min(ds) if ds else None
+                    ds[t[:10]] += 1
+    return max(ds, key=lambda d: (ds[d], d)) if ds else None
 
 
 new_aids = {}

@@ -21,7 +21,9 @@
 
   "levels": {},
 
-  "mixedRules": {},
+  "mixedRules": {
+    "S-Bee Games 2": {"byDivision": {"S-Bee Games2 A": "A", "S-Bee Games2 B": "B"}}
+  },
 
   "clubAliases": {
     "ALCEDO VSETÍN": "Alcedo Vsetín",
