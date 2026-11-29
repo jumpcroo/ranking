@@ -962,9 +962,12 @@ function compSummary(comp,clubs){
     /* v jedné skupině je rekordem jen nejlepší výkon závodu */
     const bestHere=Math.max.apply(null,ours.filter(x=>x.disc===r.disc&&x.al===r.al&&x.gender===r.gender).map(x=>x.score));
     return r.score>r._clubPrev&&r.score===bestHere;});
-  const withHist=evals.filter(e=>!e.first);
+  /* Souhrn za tým počítá každý START jednou – pár / čtveřice je jeden osobní rekord, ne 2× / 4×.
+     Start je osobním rekordem, když je osobním rekordem aspoň pro jednoho z členů. */
+  const perStart=list=>{const m=new Map();list.forEach(e=>{if(!m.has(e.r))m.set(e.r,e);});return [...m.values()];};
+  const withHist=perStart(evals.filter(e=>!e.first));
   return{comp,cd,ours,hasField,rows,athMap,evals,medals,med,clubRec,withHist,
-    pbs:evals.filter(e=>e.pb),firsts:evals.filter(e=>e.first),
+    pbs:perStart(evals.filter(e=>e.pb)),firsts:perStart(evals.filter(e=>e.first)),
     newMs:ours.filter(r=>evals.some(e=>e.r===r&&e.newMs)),newMcr:ours.filter(r=>evals.some(e=>e.r===r&&e.newMcr))};
 }
 function who(r){return r.members.map(m=>esc(TEAM.has(r.disc)?firstName(m.name):m.name)).join(' + ');}
