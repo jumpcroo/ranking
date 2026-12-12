@@ -1,4 +1,13 @@
 {
-  "_popis": "Členská ID závodníků, kteří míří na ME/MS. Jen u nich karta ukazuje limity ME/MS; ostatním jen limit MČR.",
-  "aids": []
+  "_popis": "Členská ID závodníků ve výběru na ME/MS (stav 12. 12. 2026: 8 závodnic). Jen u nich se ukazují limity ME/MS; ostatním jen limit MČR.",
+  "aids": [
+    "m8408",
+    "m8410",
+    "m8405",
+    "m8403",
+    "m8402",
+    "m8404",
+    "m8414",
+    "m8413"
+  ]
 }

@@ -861,12 +861,36 @@ function renderPlan(host,a){
     h+='</div><div class="anFoot">Pořadí = nominační ranking (součet dvou nejlepších áček), limit ME/MS jen z A soutěží. Odhad v nové kategorii počítá ostatní oddíly v jejich dnešní kategorii.</div>';
     c.innerHTML=h;host.appendChild(c);}
 }
+/* Limity MČR (Karta, všichni): nejlepší výkon z A i B v kvalifikačním období MČR
+   proti limitu. U týmů se počítá výkon kteréhokoli týmu, ve kterém závodník skákal. */
+function renderMcr(host,a){
+  const pl=DATA.plan||{},mcr=pl.mcr;
+  const from=mcr?winFromOf(mcr.date):WIN_FROM,to=todayIso();
+  const perfs=P.filter(r=>r.cL&&r.members.some(m=>m.aid===a.aid)&&(r.date||'')>=from&&(r.date||'')<=to);
+  const discs=[...new Set(perfs.map(r=>r.disc))].filter(d=>limitFor(d,null,'mcr')!=null).sort((x,y)=>discOrd(x)-discOrd(y));
+  if(!discs.length)return;
+  const c=document.createElement('div');c.className='anCard plCard';
+  let ok=0;
+  let rows='';
+  discs.forEach(d=>{const lm=limitFor(d,null,'mcr');
+    const best=perfs.filter(r=>r.disc===d).sort((x,y)=>y.score-x.score||(y.date||'').localeCompare(x.date||''))[0];
+    const done=best.score>=lm;if(done)ok++;
+    const sp=isSpeed(d),u=x=>sp?skoky(x):body(x);
+    const st=done?'<span class="plS ok">✔ splněno</span>':'<span class="plS no">chybí '+u(lm-best.score)+'</span>';
+    rows+='<div class="plTr"><div class="d"><b>'+esc(dcName(d))+'</b>'+(TEAM.has(d)?'<span class="plM">'+best.members.filter(m=>m.aid!==a.aid).map(m=>esc(firstName(m.name))).join(', ')+'</span>':'')+'</div>'+
+      '<div class="r"><b>'+fmt(best.score)+'</b> <span class="dim">/ limit '+fmt(lm)+'</span><span class="plB">'+esc(shortComp(best.comp))+' · '+(best.lc||'')+' · '+czDate(best.date)+'</span></div>'+
+      '<div class="s">'+st+'</div></div>';});
+  c.innerHTML='<div class="anH">🎟️ Limity na '+esc(mcr?mcr.name:'MČR')+'</div><div class="anSub">'+(mcr?czDate(mcr.date)+' · ':'')+'splněno <b>'+ok+' z '+discs.length+'</b> · počítají se výsledky z A i B od '+czDate(from)+'</div>'+
+    '<div class="plTab">'+rows+'</div><div class="anFoot">Nejlepší výkon v kvalifikačním období z A i B soutěží. Kdo limit splnil, nesmí už v té disciplíně startovat na B.</div>';
+  host.appendChild(c);
+}
 function renderProfile(host,a){
   const back=document.createElement('button');back.className='backbtn';back.textContent='‹ Zpět na hledání';back.onclick=()=>{state.selAid=null;render();};host.appendChild(back);
   const hd=document.createElement('div');hd.className='profhead';
   hd.innerHTML='<div class="nm">'+(a.club==='Jumpcroo'?'★ ':'')+esc(a.name)+'</div><div class="meta"><span>'+(a.club?esc(a.club):'—')+'</span><span>·</span><span>'+genLabel(a.gender)+'</span><span>·</span><span>'+catLabelLvl(a.lvl)+'</span></div>';
   host.appendChild(hd);
   renderPlan(host,a);
+  renderMcr(host,a);
   renderStandings(host,a);
   renderRecs(host,a);
   const sh=document.createElement('div');sh.className='anH anH2';sh.textContent='Vývoj v čase a poslední závod';host.appendChild(sh);
@@ -875,8 +899,8 @@ function renderProfile(host,a){
     +'Svislá čárkovaná linka označuje začátek rozhodného období (od '+czDate(WIN_FROM)+'), '
     +'ztlumené body jsou starší a do rankingu ani limitů se nepočítají. '
     +'<b>Oranžová</b> vodorovná linka je limit na MČR – ten je zároveň stropem pro soutěže úrovně B: '
-    +'kdo ho v disciplíně dosáhne, už v ní na B startovat nemůže. '
-    +'<b>Zelená</b> linka je limit na MS a kreslí se jen u kategorií 12–15 a 16+.';
+    +'kdo ho v disciplíně dosáhne, už v ní na B startovat nemůže.'
+    +(showMs(a.aid,a.lvl)?' <b>Zelená</b> linka je limit na ME/MS (jen z A soutěží).':'');
   host.appendChild(note);
   const byd=athPerfs(a.aid,state.comp);
   const discs=Object.keys(byd).sort((x,y)=>((DISC_ORDER.indexOf(x)+1||99)-(DISC_ORDER.indexOf(y)+1||99)));
@@ -885,7 +909,7 @@ function renderProfile(host,a){
     const card=document.createElement('div');card.className='chartcard';
     card.innerHTML='<div class="ct"><span class="dn">'+esc(dcName(d))+'</span><span class="badge">'+d+'</span>'+(TEAM.has(d)?'<span class="tag">tým</span>':'')+'<span class="st">nejlepší '+fmt(best)+' · 2 nejl. '+fmt(two)+'</span></div>'+lineChart(s,(()=>{const lc=a.lvl===2?'junior':a.lvl===3?'senior':null;
     const out=[{v:limitFor(d,lc,'mcr'),label:'MČR · strop B',color:'var(--warn)',anchor:'start'}];
-    if(lc)out.push({v:limitFor(d,lc,'ms'),label:'MS',color:'var(--ok)',anchor:'end'});
+    if(lc&&showMs(a.aid,a.lvl))out.push({v:limitFor(d,lc,'ms'),label:'MS',color:'var(--ok)',anchor:'end'});
     return out;})())+lastStarts(a.aid,d).map(p=>startDetail(p,a)).join('');
     host.appendChild(card);}
   requestAnimationFrame(()=>host.querySelectorAll('.lcw').forEach(w=>{w.scrollLeft=w.scrollWidth;}));
