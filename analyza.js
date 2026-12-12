@@ -60,14 +60,17 @@ function fsAnalysis(p){
   const ded=Math.max(0,1-M),raw=(fs.xm||0)+(fs.xb||0)+(fs.xv||0);
   const share=k=>raw>0?(fs[k]||0)/raw:0;
   const dedLoss=base*Q*ded;                      // přesně: R bez srážek − R (z oficiálních složek)
+  /* Výsledky převzaté z PDF nemají rozpis srážek (am/ab/av, xm/xb/xv) –
+     celá srážka pak jde do loss.ded „srážky bez rozpisu“. */
+  const noTech=fs.am==null&&raw===0;
   const loss={miss:dedLoss*share('xm'),brk:dedLoss*share('xb'),viol:dedLoss*share('xv'),
-              req:fs.fm==='dd'?0:base*M*(1-Q)};
+              ded:noTech?dedLoss:0,req:fs.fm==='dd'?0:base*M*(1-Q)};
   const coef=presCoef(fs);
   loss.presMiss=D*coef*(fs.pm||0)*Q*M;           // odhad: každý miss strhává i v prezentaci
   const clean=D*(1+Pp+coef*(fs.pm||0));          // odhad: bez missů, breaků, porušení a se všemi povinnými prvky
   const f=fieldOf(p);
   const cleanPlace=f?placeWith(f,clean,P.indexOf(p)):null;
-  return{fs,D,P:Pp,Q,M,loss,clean,cleanPlace,f};
+  return{fs,D,P:Pp,Q,M,loss,clean,cleanPlace,f,noTech};
 }
 
 /* Srovnání s bednou: z pole (vč. zahraničních) průměr D/P/Q/M míst 1–3 */
@@ -285,6 +288,7 @@ function fsDetail(p){
   if(L.presMiss>0.005)items.push(['… a jejich vliv na prezentaci',L.presMiss,true]);
   if(L.brk>0.005)items.push(['Breaky ('+fmt(fs.ab)+'×)',L.brk,false]);
   if(L.viol>0.005)items.push(['Porušení času / prostoru',L.viol,false]);
+  if(L.ded>0.005)items.push(['Srážky (chyby, breaky, porušení – bez rozpisu)',L.ded,false]);
   if(L.req>0.005)items.push(['Nesplněné povinné prvky',L.req,false]);
   if(items.length){
     const mx=Math.max.apply(null,items.map(x=>x[1]));

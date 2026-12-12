@@ -998,10 +998,13 @@ function conclusions(S,clubs){
     const fsLost=S.ours.filter(r=>r.fs&&r.pl>3).map(r=>({r,a:fsAnalysis(r)})).filter(x=>x.a&&x.a.cleanPlace!=null&&x.a.cleanPlace<=3);
     if(fsLost.length)out.push({i:'🧹',t:'Ve freestylu by bez chyb (odhad) '+cz(fsLost.length,'byla','byly','bylo')+' na bedně ještě <b>'+fsLost.length+'</b> '+cz(fsLost.length,'sestava','sestavy','sestav')+': '+fsLost.map(x=>who(x.r)+' '+x.r.disc+' ('+x.r.pl+'. → '+x.a.cleanPlace+'.)').join(' · ')});
     const fsAll=S.ours.filter(r=>r.fs).map(r=>fsAnalysis(r)).filter(Boolean);
-    if(fsAll.length){const lost=fsAll.reduce((s,a)=>s+a.loss.miss+a.loss.brk+a.loss.viol+a.loss.req,0);
+    if(fsAll.length){const lost=fsAll.reduce((s,a)=>s+a.loss.miss+a.loss.brk+a.loss.viol+a.loss.ded+a.loss.req,0);
       const clean=fsAll.filter(a=>a.M>=1&&a.Q>=1).length;
       const nm_=fsAll.reduce((t,a)=>t+(a.fs.am||0),0),nb_=fsAll.reduce((t,a)=>t+(a.fs.ab||0),0);
-      out.push({i:'🎼',t:'Freestyle: '+clean+' z '+fsAll.length+' '+cz(fsAll.length,'sestavy','sestav','sestav')+' bez srážek a se všemi povinnými prvky. Celkem <b>'+fmt(nm_)+' '+cz(nm_,'chyba','chyby','chyb')+'</b> a <b>'+fmt(nb_)+' '+cz(nb_,'break','breaky','breaků')+'</b>; srážky a nesplněné prvky stály dohromady '+body(lost)+'.'});}
+      const tech=fsAll.some(a=>!a.noTech);
+      out.push({i:'🎼',t:'Freestyle: '+clean+' z '+fsAll.length+' '+cz(fsAll.length,'sestavy','sestav','sestav')+' bez srážek a se všemi povinnými prvky. '
+        +(tech?'Celkem <b>'+fmt(nm_)+' '+cz(nm_,'chyba','chyby','chyb')+'</b> a <b>'+fmt(nb_)+' '+cz(nb_,'break','breaky','breaků')+'</b>; s':'S')
+        +'rážky a nesplněné prvky stály dohromady '+body(lost)+'.'+(tech?'':' <i>Výsledkovka neobsahuje rozpis chyb a breaků.</i>')});}
   }
   {
     const OA=overallAll(S.comp);const pa=[...S.athMap.keys()].map(k=>OA.get(k)).filter(o=>o&&o.rk!=null&&o.grp.length>=2&&o.rk<=3).sort((x,y)=>x.cat-y.cat||x.rk-y.rk);
@@ -1211,11 +1214,12 @@ function startBlock(a,ev,cd,acc){
     h+=dlRow('Srážky','<b>'+(M>=1?'0 %':'−'+pct(1-M))+'</b>',cmpNote(1-M,A('M')==null?null:1-A('M'),false,x=>pct(x)),M<1?' warn':'');
     if(fa){const L=fa.loss,parts=[];
       const cnt=(n,a,b,c)=>fmt(n)+'× '+(Number.isInteger(n)?cz(n,a,b,c):b);
-      h+=dlRow('Započtené chyby','<b>'+(r.fs.am?cnt(r.fs.am,'chyba','chyby','chyb'):'žádná')+'</b>','',r.fs.am?' warn':' good');
-      if(r.fs.fm!=='dd'||r.fs.ab)h+=dlRow('Započtené breaky','<b>'+(r.fs.ab?cnt(r.fs.ab,'break','breaky','breaků'):'žádný')+'</b>',r.fs.fm==='dd'?'v Double Dutch se za breaky nestrhává':'',r.fs.ab?' warn':' good');
+      if(fa.noTech)h+=dlRow('Chyby a breaky','<b>bez rozpisu</b>','výsledkovka uvádí jen celkovou srážku','');
+      else{h+=dlRow('Započtené chyby','<b>'+(r.fs.am?cnt(r.fs.am,'chyba','chyby','chyb'):'žádná')+'</b>','',r.fs.am?' warn':' good');
+      if(r.fs.fm!=='dd'||r.fs.ab)h+=dlRow('Započtené breaky','<b>'+(r.fs.ab?cnt(r.fs.ab,'break','breaky','breaků'):'žádný')+'</b>',r.fs.fm==='dd'?'v Double Dutch se za breaky nestrhává':'',r.fs.ab?' warn':' good');}
       if(r.fs.av)h+=dlRow('Porušení času / prostoru','<b>'+fmt(r.fs.av)+'</b>','');
       if(L.miss>0.005)parts.push('chyby −'+fmt(L.miss));if(L.brk>0.005)parts.push('breaky −'+fmt(L.brk));
-      if(L.viol>0.005)parts.push('porušení −'+fmt(L.viol));if(L.req>0.005)parts.push('povinné prvky −'+fmt(L.req));
+      if(L.viol>0.005)parts.push('porušení −'+fmt(L.viol));if(L.ded>0.005)parts.push('srážky −'+fmt(L.ded));if(L.req>0.005)parts.push('povinné prvky −'+fmt(L.req));
       if(parts.length)h+=dlRow('Kolik stály chyby',parts.join('<br>'),'');
       if(fa.cleanPlace!=null&&r.pl&&fa.cleanPlace<r.pl)h+=dlRow('Bez chyb (odhad)','<b>'+fmt(fa.clean)+'</b>','→ '+fa.cleanPlace+'. místo',' good');}
     h+=fsScoreDetail(r.fs);
@@ -1238,7 +1242,7 @@ function startBlock(a,ev,cd,acc){
       (best!=null&&best>=r.score*1.05?' – na víc to je, jde spíš o horší den':''));
   else if(ev.delta<0&&prior.length===1)acc.off.push('<b>'+esc(nm)+'</b>: '+fmt(r.score)+' proti minulým '+fmt(ev.prev.score));
   if(fa){const L=fa.loss,miss=L.miss+L.presMiss;
-    if(fa.cleanPlace!=null&&r.pl&&fa.cleanPlace<r.pl)acc.work.push('<b>'+esc(nm)+'</b>: čistota – chyby stály zhruba '+body(miss+L.brk+L.viol+L.req)+', bez nich by to bylo '+fa.cleanPlace+'. místo');
+    if(fa.cleanPlace!=null&&r.pl&&fa.cleanPlace<r.pl)acc.work.push('<b>'+esc(nm)+'</b>: čistota – chyby stály zhruba '+body(miss+L.brk+L.viol+L.ded+L.req)+', bez nich by to bylo '+fa.cleanPlace+'. místo');
     else if(miss>0.05)acc.work.push('<b>'+esc(nm)+'</b>: chyby stály '+body(miss));
     if(r.fs.Q!=null&&r.fs.Q<1)acc.work.push('<b>'+esc(nm)+'</b>: chybějící povinné prvky ('+pct(r.fs.Q)+')');}
   if(r.sm)acc.work.push('<b>'+esc(nm)+'</b>: chybný start nebo výměna stál '+skoky(r.sm));
